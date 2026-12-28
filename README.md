@@ -154,15 +154,48 @@ lost notes.txt
 | `:q` | Close the editor |
 | `:wq` | Save and close |
 
-## Requirements
+## Requirements and host setup
 
-The development flow targets Linux. On Debian, Ubuntu, and related distributions:
+The build uses GNU Make, a compiler and binutils that produce ELF i386 objects, GRUB (`grub-mkrescue`), `xorriso`, and QEMU. Linux and macOS are supported as development hosts. Native Windows builds are not supported because the Makefile uses Unix shell commands; use WSL2 instead.
+
+### Linux
+
+On Debian, Ubuntu, and related distributions:
 
 ```bash
 sudo apt install build-essential qemu-system-x86 grub-pc-bin xorriso make
 ```
 
-You will need a compiler that can produce 32-bit x86 code, GNU `as` and `ld`, GRUB with `grub-mkrescue`, `xorriso`, and QEMU.
+### macOS
+
+Install Xcode Command Line Tools if they are not already installed (`xcode-select --install`), then install the cross-toolchain and host tools with Homebrew:
+
+```bash
+brew install i686-elf-gcc i686-elf-grub xorriso qemu
+```
+
+The Makefile detects macOS and selects Homebrew's i686-elf compiler, assembler, linker, and prefixed GRUB command automatically. Build and run with the usual commands:
+
+```bash
+make
+make run
+```
+
+For GUI mode, use `make MODE=gui` to build or `make run-gui` to build and launch it. Native unit tests use the host compiler:
+
+```bash
+make test
+```
+
+### Windows
+
+Install WSL2 with an Ubuntu distribution from PowerShell:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+After setup, open the Ubuntu shell and follow the Linux instructions above. Clone the repository inside the WSL filesystem (for example, under `~/src`) rather than under `/mnt/c` for better build performance. Running QEMU with a window requires WSLg or another configured Linux GUI.
 
 ## Build and run
 
@@ -172,7 +205,9 @@ cd LostOS
 make run
 ```
 
-`make run` builds the VGA kernel, creates the boot ISO, creates an example FAT32 `disk.img`, and starts QEMU. To build or run the graphical version, use `MODE=gui` or the GUI-specific targets.
+On Linux, macOS, and WSL2, `make run` builds the VGA kernel, creates the boot ISO and an example FAT32 `disk.img`, and starts QEMU. The Makefile selects macOS's Homebrew cross-toolchain automatically; the tool assignments can still be overridden on the command line if needed. To build or run the graphical version, use `MODE=gui` or the GUI-specific targets.
+
+**Note:** `make run` and `make run-gui` run `make clean` first, which deletes the existing `disk.img` before creating a fresh one. Back up the image if you want to keep its contents.
 
 | Command | Result |
 | --- | --- |

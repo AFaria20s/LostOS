@@ -34,3 +34,4 @@ Thumbs.db
 # others
 isodir/
 *.zip
+compile_commands.json

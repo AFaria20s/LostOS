@@ -111,7 +111,7 @@ static void test_copy_and_append(void) {
 }
 
 static void test_concat(void) {
-  char buffer[9] = "unchanged";
+  char buffer[9] = "";
 
   CHECK(k_strcat(buffer, sizeof(buffer), "Lost", "OS", " ") == 1);
   CHECK(strcmp(buffer, "Lost OS") == 0);

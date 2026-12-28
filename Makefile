@@ -1,9 +1,19 @@
 CC = gcc
 AS = as
+LD = ld
+GRUB_MKRESCUE = grub-mkrescue
+HOST_CC = gcc
 CPPFLAGS = -Iinclude
 CFLAGS = -m32 -nostdlib -ffreestanding -fno-stack-protector -fno-pic -Wall -g
 TEST_CFLAGS = -Wall -Wextra -Werror -Iinclude
 MODE ?= vga
+
+ifeq ($(shell uname -s),Darwin)
+CC = i686-elf-gcc
+AS = i686-elf-as
+LD = i686-elf-ld
+GRUB_MKRESCUE = i686-elf-grub-mkrescue
+endif
 
 ifeq ($(MODE),gui)
 CPPFLAGS += -DGUI
@@ -76,14 +86,14 @@ $(OBJDIR)/mouse_interrupt.o: boot/mouse_interrupt.s
 	$(AS) $(ASFLAGS) $< -o $@
 
 kernel.bin: $(KERNEL_ASM) $(KERNEL_ASM_OBJS) $(KERNEL_OBJS) FORCE
-	ld -m elf_i386 -T linker.ld -o kernel.bin $(KERNEL_ASM_OBJS) $(KERNEL_OBJS)
+	$(LD) -m elf_i386 -T linker.ld -o kernel.bin $(KERNEL_ASM_OBJS) $(KERNEL_OBJS)
 
 os.iso: kernel.bin boot/grub.cfg $(GRUB_CFG)
 	mkdir -p isodir/boot/grub
 	cp kernel.bin isodir/boot/kernel.bin
 	cp boot/grub.cfg isodir/boot/grub/grub.cfg
 	if [ "$(MODE)" = "gui" ]; then cp $(GRUB_CFG) isodir/boot/grub/grub.cfg; fi
-	grub-mkrescue -o os.iso isodir
+	$(GRUB_MKRESCUE) -o os.iso isodir
 
 iso: os.iso
 
@@ -94,10 +104,10 @@ iso-gui:
 	$(MAKE) MODE=gui os.iso
 
 tools/mkdisk: tools/mkdisk.c
-	gcc tools/mkdisk.c -o tools/mkdisk
+	$(HOST_CC) tools/mkdisk.c -o tools/mkdisk
 
 test-kstring: kernel/lib/kstring.c include/lib/kstring.h tests/kstring_test.c
-	$(CC) $(TEST_CFLAGS) kernel/lib/kstring.c tests/kstring_test.c -o $@
+	$(HOST_CC) $(TEST_CFLAGS) kernel/lib/kstring.c tests/kstring_test.c -o $@
 
 test: test-kstring
 	./test-kstring
