@@ -13,18 +13,20 @@ concurrency:
 
 jobs:
   build:
-    name: Build (${{ matrix.mode }})
-    runs-on: ubuntu-24.04
+    name: Build (${{ matrix.os }}, ${{ matrix.mode }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04, macos-15]
         mode: [vga, gui]
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Install build dependencies
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
@@ -35,6 +37,10 @@ jobs:
             mtools \
             xorriso
 
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        run: brew install i686-elf-gcc i686-elf-grub xorriso
+
       - name: Check patch whitespace
         run: git diff --check
 
@@ -44,18 +50,30 @@ jobs:
           make MODE=${{ matrix.mode }}
 
       - name: Verify Multiboot kernel
-        run: grub-file --is-x86-multiboot kernel.bin
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            i686-elf-grub-file --is-x86-multiboot kernel.bin
+          else
+            grub-file --is-x86-multiboot kernel.bin
+          fi
 
       - name: Verify ISO was created
         run: test -s os.iso
 
-  host-tool:
-    name: Check host utility
-    runs-on: ubuntu-24.04
+  host-checks:
+    name: Host checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Run host-side unit tests
+        run: make test
 
       - name: Compile mkdisk with strict warnings
         run: |
